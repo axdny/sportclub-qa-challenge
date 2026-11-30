@@ -27,7 +27,10 @@ evidencias/ capturas web y mobile
 
 ## Cómo correrlo
 
-Requisitos: Node 20+ y [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) (`winget install k6` en Windows).
+Requisitos: Node 20+ y [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/). Sin permisos de administrador
+se puede usar el binario portable de los [releases de k6](https://github.com/grafana/k6/releases/latest)
+(`k6-vX.Y.Z-windows-amd64.zip`) descomprimido en `tools/` (ignorada por git) y correr
+`tools\<carpeta>\k6.exe run perf/quickpizza.k6.js --summary-export=perf/results/summary.json`.
 
 ```bash
 npm install
