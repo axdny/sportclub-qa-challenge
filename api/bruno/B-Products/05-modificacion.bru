@@ -1,0 +1,22 @@
+meta {
+  name: 05 Modificacion PUT (simulada)
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/products/1
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Updated by QA"
+  }
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+  test("titulo actualizado", () => expect(res.body.title).to.equal("Updated by QA"));
+}

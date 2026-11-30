@@ -1,0 +1,19 @@
+meta {
+  name: 06 Me con token malformado (BUG-API-01 - responde 500)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: abc.def.ghi
+}
+
+tests {
+  test("esperado 401 (hoy falla: 500)", () => expect(res.status).to.equal(401));
+}

@@ -1,0 +1,35 @@
+meta {
+  name: 01 Login valido
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{username}}",
+    "password": "{{password}}",
+    "expiresInMins": 30
+  }
+}
+
+script:post-response {
+  bru.setVar("accessToken", res.body.accessToken);
+  bru.setVar("refreshToken", res.body.refreshToken);
+  bru.setVar("userId", res.body.id);
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+  test("devuelve tokens", () => {
+    expect(res.body.accessToken).to.be.a("string");
+    expect(res.body.refreshToken).to.be.a("string");
+  });
+  test("username coincide", () => expect(res.body.username).to.equal(bru.getEnvVar("username")));
+  test("no devuelve password", () => expect(res.body).to.not.have.property("password"));
+}

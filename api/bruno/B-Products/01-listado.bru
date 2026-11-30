@@ -1,0 +1,21 @@
+meta {
+  name: 01 Listado paginado con select
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/products?limit=5&skip=10&select=title,price
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+  test("paginacion", () => {
+    expect(res.body.limit).to.equal(5);
+    expect(res.body.skip).to.equal(10);
+    expect(res.body.products.map(p => p.id)).to.eql([11, 12, 13, 14, 15]);
+  });
+  test("select", () => res.body.products.forEach(p => expect(Object.keys(p).sort()).to.eql(["id", "price", "title"])));
+}

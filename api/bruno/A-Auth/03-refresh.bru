@@ -1,0 +1,28 @@
+meta {
+  name: 03 Refresh de sesion
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}",
+    "expiresInMins": 15
+  }
+}
+
+script:post-response {
+  bru.setVar("previousAccessToken", bru.getVar("accessToken"));
+  bru.setVar("accessToken", res.body.accessToken);
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+  test("token nuevo distinto", () => expect(res.body.accessToken).to.not.equal(bru.getVar("previousAccessToken")));
+}

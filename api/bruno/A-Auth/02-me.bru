@@ -1,0 +1,20 @@
+meta {
+  name: 02 Usuario autenticado (me)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+  test("mismo usuario que el login", () => expect(res.body.id).to.equal(bru.getVar("userId")));
+}

@@ -1,0 +1,21 @@
+meta {
+  name: 07 Refresh token invalido (negativo)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "not-a-valid-refresh-token"
+  }
+}
+
+tests {
+  test("status 403", () => expect(res.status).to.equal(403));
+}

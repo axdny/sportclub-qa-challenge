@@ -1,0 +1,15 @@
+meta {
+  name: 05 Me sin token (negativo)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 401", () => expect(res.status).to.equal(401));
+}

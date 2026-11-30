@@ -1,0 +1,131 @@
+// Propuesta de pipeline (no funcional): integra las pruebas del challenge al ciclo de CI/CD.
+// Ramas: feature/* -> PR a dev -> stg -> main. Ver ci/README.md para el detalle de decisiones.
+
+pipeline {
+  agent { label 'node-playwright' }
+
+  options {
+    timestamps()
+    timeout(time: 45, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+    disableConcurrentBuilds(abortPrevious: true) // un PR nuevo cancela la corrida vieja
+  }
+
+  parameters {
+    choice(name: 'SUITE', choices: ['auto', 'smoke', 'regression', 'performance'], description: 'auto = según rama/trigger')
+    string(name: 'TARGET_ENV', defaultValue: '', description: 'Override de ambiente (dev|stg|prod)')
+  }
+
+  triggers {
+    // Regresión nocturna sobre dev (L-V 02:00) y performance semanal sobre stg (domingo 03:00).
+    parameterizedCron('''
+      H 2 * * 1-5 %SUITE=regression;TARGET_ENV=dev
+      H 3 * * 0 %SUITE=performance;TARGET_ENV=stg
+    ''')
+  }
+
+  environment {
+    CI = 'true'
+    TARGET = "${params.TARGET_ENV ?: (env.BRANCH_NAME == 'main' ? 'prod' : (env.BRANCH_NAME == 'stg' ? 'stg' : 'dev'))}"
+    SPORTCLUB_URL = credentials("sportclub-url-${TARGET}")   // secret text por ambiente
+    TEAMS_WEBHOOK = credentials('teams-qa-webhook')
+  }
+
+  stages {
+    stage('Install') {
+      steps {
+        sh 'npm ci'
+        sh 'npx playwright install --with-deps chromium firefox'
+      }
+    }
+
+    stage('Static checks') {
+      steps { sh 'npm run typecheck' }
+    }
+
+    // ---------- Momento 1: Pull Request (feedback rápido, bloqueante) ----------
+    stage('Unit + Integration') {
+      steps { sh 'npx vitest run --reporter=junit --outputFile=test-results/vitest-junit.xml' }
+      post { always { junit 'test-results/vitest-junit.xml' } }
+    }
+
+    stage('API contract (smoke)') {
+      when { anyOf { changeRequest(); branch 'dev'; branch 'stg' } }
+      steps { sh 'npx playwright test --project=api --grep @smoke' }
+    }
+
+    // ---------- Momento 2: merge a dev (post-deploy a DEV) ----------
+    stage('Deploy DEV') {
+      when { branch 'dev' }
+      steps { build job: 'deploy-web-mobile', parameters: [string(name: 'ENV', value: 'dev')] }
+    }
+
+    stage('E2E smoke DEV') {
+      when { anyOf { branch 'dev'; expression { params.SUITE == 'smoke' } } }
+      steps { sh 'npx playwright test --project=api --project=web-chromium --grep @smoke' }
+    }
+
+    // ---------- Momento 3: rama stg (gate de release) ----------
+    stage('Deploy STG') {
+      when { branch 'stg' }
+      steps { build job: 'deploy-web-mobile', parameters: [string(name: 'ENV', value: 'stg')] }
+    }
+
+    stage('Regression STG / nightly') {
+      when { anyOf { branch 'stg'; expression { params.SUITE == 'regression' } } }
+      parallel {
+        stage('API full')       { steps { sh 'npx playwright test --project=api' } }
+        stage('Web Chromium')   { steps { sh 'npx playwright test --project=web-chromium' } }
+        stage('Web Firefox')    { steps { sh 'npx playwright test --project=web-firefox' } }
+        stage('Web Mobile vp')  { steps { sh 'npx playwright test --project=web-mobile' } }
+        stage('Mobile E2E') {
+          agent { label 'android-emulator' }
+          steps { sh 'maestro test mobile/e2e/ --format junit --output test-results/maestro.xml' }
+        }
+      }
+    }
+
+    // ---------- Momento 4: main (producción) -> solo smoke no destructivo ----------
+    stage('Approval PROD') {
+      when { branch 'main' }
+      steps { input message: 'Regresión STG verde. ¿Desplegar a PROD?', submitter: 'release-managers' }
+    }
+
+    stage('Deploy PROD + smoke') {
+      when { branch 'main' }
+      steps {
+        build job: 'deploy-web-mobile', parameters: [string(name: 'ENV', value: 'prod')]
+        // Solo lectura: sin @mutating, sin checkout ni pagos.
+        sh 'npx playwright test --project=web-chromium --grep @smoke --grep-invert @mutating'
+      }
+    }
+
+    // ---------- Performance: nunca en PR ni en prod ----------
+    stage('Performance (k6)') {
+      when { expression { params.SUITE == 'performance' } }
+      steps {
+        sh 'k6 run perf/quickpizza.k6.js --summary-export=perf/results/summary.json'
+      }
+      post { always { archiveArtifacts artifacts: 'perf/results/*.json', allowEmptyArchive: true } }
+    }
+  }
+
+  post {
+    always {
+      junit allowEmptyResults: true, testResults: 'test-results/*.xml'
+      publishHTML(target: [reportDir: 'playwright-report', reportFiles: 'index.html', reportName: 'Playwright', allowMissing: true])
+      archiveArtifacts artifacts: 'test-results/**/trace.zip', allowEmptyArchive: true
+    }
+    failure {
+      sh 'node ci/notify-teams.cjs --status failure'
+      script {
+        if (env.CHANGE_ID) {
+          // Comentario en el PR de GitHub con el resumen y link al reporte.
+          pullRequest.comment("❌ Tests fallaron en ${env.STAGE_NAME}. Reporte: ${env.BUILD_URL}Playwright/")
+        }
+      }
+    }
+    fixed   { sh 'node ci/notify-teams.cjs --status fixed' }
+    success { script { if (env.BRANCH_NAME in ['stg', 'main']) sh 'node ci/notify-teams.cjs --status success' } }
+  }
+}

@@ -1,0 +1,64 @@
+# E2E mobile (Maestro) - Flujo "Encontrar una sede como no socio"
+# Estado: DISEÑADO, NO EJECUTADO (no se contó con emulador/dispositivo automatizable; ver mobile/README.md)
+#
+# Nomenclatura funcional (ficticia):
+#   ONBOARDING -> BOTON_INGRESAR_SIN_REGISTRO -> HOME_NO_SOCIOS -> TAB_SEDES -> PERMISO_UBICACION
+#   -> BOTON_FILTROS -> PANEL_FILTROS (CAMPO_BUSCADOR, BOTON_APLICAR) -> LISTA_SEDES
+#   -> CARD_SEDE -> DETALLE_SEDE (titulo, direccion, horarios, BOTON_VAMOS)
+#
+# Ejecutar:  maestro test mobile/e2e/buscar-sede-no-socio.yaml -e APP_ID=<bundle/package id>
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow          # evita depender del diálogo nativo del SO
+
+# ONBOARDING -> HOME_NO_SOCIOS
+- tapOn: "Ingresar sin registro"
+- assertVisible: "Descubrí tu membresía"
+
+# HOME_NO_SOCIOS -> TAB_SEDES
+- tapOn:
+    text: "Sedes"
+    index: 0                   # hay dos "Sedes": título de pantalla y tab inferior
+- assertVisible: "Filtros"
+
+# TAB_SEDES -> PANEL_FILTROS
+# LIMITACIÓN: el botón de filtros es solo un ícono, sin texto ni accessibilityLabel.
+# Se identifica tocando la fila "Filtros" (el texto vecino), que abre el mismo panel.
+- tapOn: "Filtros"
+- assertVisible: "Aplicar"
+
+# PANEL_FILTROS: buscar por zona
+- tapOn: "Buscador"
+- inputText: "Palermo"
+- hideKeyboard
+- tapOn: "Aplicar"
+
+# LISTA_SEDES: resultado esperado
+- assertVisible: "SportClub Palermo"
+- assertVisible:
+    text: "Cabrera 4848"
+- assertVisible:
+    text: ".* km"              # la card muestra distancia porque hay permiso de ubicación
+
+# LISTA_SEDES -> DETALLE_SEDE
+# LIMITACIÓN: hay un "Ver más" por card; se elige la card por su título.
+- tapOn: "SportClub Palermo"
+- assertVisible: "Horarios"
+- assertVisible: "Actividades"
+- assertVisible: "Vamos"
+- takeScreenshot: evidencias/mobile/e2e-detalle-sede
+
+# Negativo: búsqueda sin resultados muestra estado vacío
+- back
+- tapOn: "Filtros"
+- tapOn: "Buscador"
+- eraseText
+- inputText: "Zzzxxyyy"
+- hideKeyboard
+- tapOn: "Aplicar"
+- assertVisible: "No encontramos sedes que coincidan con tu búsqueda."
+- tapOn: "Limpiar filtros"
+- assertNotVisible: "No encontramos sedes que coincidan con tu búsqueda."

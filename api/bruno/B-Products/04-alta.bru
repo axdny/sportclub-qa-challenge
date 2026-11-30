@@ -1,0 +1,28 @@
+meta {
+  name: 04 Alta de producto (simulada)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/products/add
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "QA Challenge Product",
+    "price": 123.45,
+    "category": "sports-accessories"
+  }
+}
+
+tests {
+  test("status 201", () => expect(res.status).to.equal(201));
+  test("devuelve lo enviado", () => {
+    expect(res.body.title).to.equal("QA Challenge Product");
+    expect(res.body.price).to.equal(123.45);
+    expect(res.body.id).to.be.a("number");
+  });
+}

@@ -1,0 +1,9 @@
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+perf/results/*.json
+!perf/results/.gitkeep
+.env
+tools/
+k6.zip

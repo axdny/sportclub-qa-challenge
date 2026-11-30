@@ -1,0 +1,18 @@
+meta {
+  name: 03 Orden por precio asc
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/products?sortBy=price&order=asc&limit=20&select=price
+  body: none
+  auth: none
+}
+
+tests {
+  test("orden ascendente", () => {
+    const prices = res.body.products.map(p => p.price);
+    expect(prices).to.eql([...prices].sort((a, b) => a - b));
+  });
+}

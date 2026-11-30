@@ -1,0 +1,24 @@
+{
+  "name": "sportclub-qa-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QA Challenge SportClub Tecnología - API, Web, Mobile (unit/integration) y Performance",
+  "scripts": {
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:component": "vitest run",
+    "test:api": "playwright test --project=api",
+    "test:e2e": "playwright test --project=web-chromium",
+    "test:e2e:all": "playwright test --project=web-chromium --project=web-firefox --project=web-mobile",
+    "test:all": "npm run test:component && npm run test:api && npm run test:e2e",
+    "perf": "k6 run perf/quickpizza.k6.js --summary-export=perf/results/summary.json",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.2.0"
+  }
+}

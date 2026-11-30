@@ -1,0 +1,16 @@
+meta {
+  name: 02 Busqueda por texto
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/products/search?q=phone
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+  test("todas coinciden", () => res.body.products.forEach(p => expect((p.title + " " + p.description).toLowerCase()).to.include("phone")));
+}

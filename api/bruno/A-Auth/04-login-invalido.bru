@@ -1,0 +1,23 @@
+meta {
+  name: 04 Login con password incorrecta (negativo)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{username}}",
+    "password": "wrong-password"
+  }
+}
+
+tests {
+  test("status 400", () => expect(res.status).to.equal(400));
+  test("mensaje", () => expect(res.body.message).to.equal("Invalid credentials"));
+}

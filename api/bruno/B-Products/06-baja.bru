@@ -1,0 +1,17 @@
+meta {
+  name: 06 Baja DELETE (simulada)
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/products/1
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", () => expect(res.status).to.equal(200));
+  test("isDeleted", () => expect(res.body.isDeleted).to.equal(true));
+  test("deletedOn", () => expect(res.body.deletedOn).to.be.a("string"));
+}

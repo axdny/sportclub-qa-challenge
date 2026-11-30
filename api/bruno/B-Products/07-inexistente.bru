@@ -1,0 +1,16 @@
+meta {
+  name: 07 Producto inexistente (negativo)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/products/999999
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 404", () => expect(res.status).to.equal(404));
+  test("mensaje", () => expect(res.body.message).to.equal("Product with id '999999' not found"));
+}
